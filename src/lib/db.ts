@@ -1,31 +1,33 @@
-import { MongoClient, Db } from "mongodb";
+import { MongoClient } from "mongodb";
 
-const uri = process.env.MONGODB_URI;
+const uri = process.env.MONGODB_URI!;
+const dbName = process.env.MONGODB_DB_NAME || "social_development_events";
 
 if (!uri) {
-  throw new Error("Please define the MONGODB_URI environment variable");
+  throw new Error("Please add MONGODB_URI to your .env file");
 }
 
-declare global {
-  var _mongoClientPromise: Promise<MongoClient> | undefined;
-}
-
+let client: MongoClient;
 let clientPromise: Promise<MongoClient>;
 
+const globalWithMongo = global as typeof globalThis & {
+  _mongoClientPromise?: Promise<MongoClient>;
+};
+
 if (process.env.NODE_ENV === "development") {
-  if (!global._mongoClientPromise) {
-    const client = new MongoClient(uri);
-    global._mongoClientPromise = client.connect();
+  if (!globalWithMongo._mongoClientPromise) {
+    client = new MongoClient(uri);
+    globalWithMongo._mongoClientPromise = client.connect();
   }
-  clientPromise = global._mongoClientPromise;
+  clientPromise = globalWithMongo._mongoClientPromise;
 } else {
-  const client = new MongoClient(uri);
+  client = new MongoClient(uri);
   clientPromise = client.connect();
 }
 
-export async function getDb(): Promise<Db> {
-  const client = await clientPromise;
-  return client.db(process.env.MONGODB_DB_NAME || "social_development_events");
+export async function getDatabase() {
+  const connectedClient = await clientPromise;
+  return connectedClient.db(dbName);
 }
-
+export const getDb = getDatabase;
 export default clientPromise;

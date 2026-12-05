@@ -3,204 +3,129 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signUp, signIn } from "@/lib/auth-client";
+import { signUp } from "@/lib/auth-client";
+import { useToast } from "@/components/ToastProvider";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const toast = useToast();
 
-  const [fullName, setFullName] = useState("");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [photoUrl, setPhotoUrl] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+    setSubmitting(true);
 
-    const hasUpper = /[A-Z]/.test(password);
-    const hasLower = /[a-z]/.test(password);
-    if (password.length < 6 || !hasUpper || !hasLower) {
-      setErrorMsg(
-        "Password must be at least 6 characters with both uppercase and lowercase letters.",
-      );
-      return;
-    }
-
-    setLoading(true);
     try {
-      const { error } = await signUp.email({
-        name: fullName.trim(),
+      const res = await signUp.email({
+        name: name.trim(),
         email: email.trim(),
         password,
-        ...(photoUrl.trim() ? { image: photoUrl.trim() } : {}),
-        callbackURL: "/",
       });
 
-      if (error) {
-        setErrorMsg(error.message || "Registration failed. Please try again.");
-        setLoading(false);
+      if (res?.error) {
+        const message = res.error.message || "Could not create account.";
+        setErrorMsg(message);
+        toast.error(message);
         return;
       }
 
+      toast.success("Account created successfully!");
       router.push("/");
       router.refresh();
-    } catch {
-      setErrorMsg("Something went wrong. Please try again.");
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleRegister = async () => {
-    setErrorMsg("");
-    setLoading(true);
-    try {
-      await signIn.social({
-        provider: "google",
-        callbackURL: "/",
-      });
-    } catch {
-      setErrorMsg("Could not start Google registration.");
-      setLoading(false);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Registration failed.";
+      setErrorMsg(message);
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <section className="min-h-[calc(100vh-80px)] bg-slate-50 dark:bg-slate-950 py-14 px-4 flex items-center justify-center">
-      <div className="w-full max-w-md">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 sm:p-9 shadow-sm">
-          <div className="mb-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 px-3 py-1 text-xs font-semibold text-teal-700 dark:text-teal-300">
-              Join UnitySteps
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-3">
-              Create your account
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-              Organize social drives or volunteer in your neighborhood.
-            </p>
+    <section className="max-w-md mx-auto px-4 sm:px-6 py-14">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+          Create your account
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Start volunteering and hosting local community drives.
+        </p>
+
+        {errorMsg && (
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/60 dark:border-red-900 px-4 py-2.5 text-sm text-red-700 dark:text-red-300">
+            {errorMsg}
+          </div>
+        )}
+
+        <form onSubmit={handleRegister} className="mt-5 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Full Name
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
           </div>
 
-          {errorMsg && (
-            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
-              {errorMsg}
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
+          </div>
 
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div>
-              <label
-                htmlFor="reg-name"
-                className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1.5"
-              >
-                Full Name
-              </label>
-              <input
-                id="reg-name"
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Your full name"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="reg-email"
-                className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="reg-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@domain.com"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="reg-photo"
-                className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1.5"
-              >
-                Profile Photo URL
-              </label>
-              <input
-                id="reg-photo"
-                type="url"
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
-                placeholder="https://example.com/avatar.jpg"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="reg-password"
-                className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1.5"
-              >
-                Password
-              </label>
-              <input
-                id="reg-password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create a strong password"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-              <p className="text-xs text-slate-500 mt-1">
-                Minimum 6 characters with at least 1 uppercase and 1 lowercase
-                letter.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold py-2.5 text-sm transition cursor-pointer"
-            >
-              {loading ? "Creating account..." : "Create Account"}
-            </button>
-          </form>
-
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-            <span className="text-xs font-medium text-slate-400 uppercase">
-              or continue with
-            </span>
-            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
           </div>
 
           <button
-            type="button"
-            onClick={handleGoogleRegister}
-            disabled={loading}
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60 text-slate-800 dark:text-slate-100 font-medium py-2.5 text-sm transition cursor-pointer"
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold py-2.5 text-sm transition cursor-pointer"
           >
-            Continue with Google
+            {submitting ? "Creating account..." : "Create Account"}
           </button>
+        </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
-            Already have an account?{" "}
-            <Link
-              href="/login"
-              className="font-semibold text-teal-700 dark:text-teal-400 hover:underline"
-            >
-              Sign in
-            </Link>
-          </p>
-        </div>
+        <p className="text-xs text-center text-slate-600 dark:text-slate-400 mt-6">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-teal-700 dark:text-teal-400 hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
       </div>
     </section>
   );

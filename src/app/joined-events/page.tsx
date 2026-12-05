@@ -12,7 +12,9 @@ export default function JoinedEventsPage() {
 
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [statusMsg, setStatusMsg] = useState("");
 
   useEffect(() => {
     if (!isPending && !session?.user) {
@@ -52,6 +54,31 @@ export default function JoinedEventsPage() {
     };
   }, [session?.user?.email]);
 
+  const handleCancelEvent = async (eventId: string) => {
+    if (!session?.user?.email) return;
+    setErrorMsg("");
+    setStatusMsg("");
+    setCancellingId(eventId);
+
+    try {
+      await apiFetch(`/api/events/${eventId}/leave`, {
+        method: "DELETE",
+        auth: true,
+        body: JSON.stringify({
+          userEmail: session.user.email,
+        }),
+      });
+      setEvents((prev) => prev.filter((item) => item._id !== eventId));
+      setStatusMsg("Event participation cancelled.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to cancel event.",
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   if (isPending || !session?.user) {
     return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -86,6 +113,12 @@ export default function JoinedEventsPage() {
           Browse More Events
         </Link>
       </div>
+
+      {statusMsg && (
+        <div className="mb-6 rounded-xl border border-teal-200 bg-teal-50 dark:bg-teal-950/50 dark:border-teal-800 px-4 py-3 text-sm font-medium text-teal-800 dark:text-teal-200">
+          {statusMsg}
+        </div>
+      )}
 
       {errorMsg && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/50 dark:border-red-900 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-300">
@@ -159,13 +192,21 @@ export default function JoinedEventsPage() {
                 </div>
               </div>
 
-              <div className="px-5 pb-5">
+              <div className="px-5 pb-5 flex items-center gap-2">
                 <Link
                   href={`/events/${ev._id}`}
-                  className="block w-full text-center rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold py-2.5 transition"
+                  className="flex-1 text-center rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold py-2.5 transition"
                 >
                   View Event
                 </Link>
+                <button
+                  type="button"
+                  disabled={cancellingId === ev._id}
+                  onClick={() => handleCancelEvent(ev._id)}
+                  className="rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60 text-sm font-semibold px-3.5 py-2.5 transition cursor-pointer"
+                >
+                  {cancellingId === ev._id ? "..." : "Cancel"}
+                </button>
               </div>
             </article>
           ))}

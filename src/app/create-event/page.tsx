@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
+import { useToast } from "@/components/ToastProvider";
 
 const CATEGORIES = [
   "Community Cleanup",
@@ -16,6 +17,7 @@ const CATEGORIES = [
 export default function CreateEventPage() {
   const router = useRouter();
   const { data: session, isPending } = useSession();
+  const toast = useToast();
 
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
@@ -43,14 +45,18 @@ export default function CreateEventPage() {
       !location.trim() ||
       !eventDate
     ) {
-      setErrorMsg("Please fill out all required fields.");
+      const msg = "Please fill out all required fields.";
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
     const selected = new Date(eventDate);
     const today = new Date(new Date().toDateString());
     if (isNaN(selected.getTime()) || selected < today) {
-      setErrorMsg("Event date must be today or a future date.");
+      const msg = "Event date must be today or a future date.";
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
@@ -73,12 +79,14 @@ export default function CreateEventPage() {
         }),
       });
 
+      toast.success("Community event created successfully!");
       router.push("/upcoming-events");
       router.refresh();
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "Failed to create event.",
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to create event.";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -98,7 +106,7 @@ export default function CreateEventPage() {
         <span className="inline-block rounded-full bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold px-3 py-1 mb-2">
           Host a Drive
         </span>
-        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
+        <h1 className="text-3xl font-bold text-teal-700 dark:text-teal-400">
           Create a Community Event
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">

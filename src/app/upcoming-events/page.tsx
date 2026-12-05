@@ -13,44 +13,8 @@ const CATEGORIES = [
   "Youth & Education",
 ];
 
-const SAMPLE_UPCOMING: EventItem[] = [
-  {
-    _id: "sample-1",
-    title: "Old Brahmaputra Riverside Cleanup",
-    category: "Community Cleanup",
-    description:
-      "Join local volunteers early in the morning to clear plastic waste and restore riverbanks.",
-    location: "Sherpur Sadar, Mymensingh",
-    eventDate: "2027-01-18",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1532996161904-c79ec27c32de?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    _id: "sample-2",
-    title: "Winter Blanket & Warmth Drive",
-    category: "Food & Relief",
-    description:
-      "Distributing blankets, warm clothes, and dry food parcels to low-income families.",
-    location: "Nalitabari, Sherpur",
-    eventDate: "2027-01-24",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    _id: "sample-3",
-    title: "Neighborhood Tree Sapling Drive",
-    category: "Tree Plantation",
-    description:
-      "Planting native shade and fruit saplings along school compounds and community lanes.",
-    location: "Jhenaigati, Sherpur",
-    eventDate: "2027-02-02",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80",
-  },
-];
-
 export default function UpcomingEventsPage() {
-  const [events, setEvents] = useState<EventItem[]>(SAMPLE_UPCOMING);
+  const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -66,12 +30,10 @@ export default function UpcomingEventsPage() {
         const upcomingOnly = list.filter(
           (item) => new Date(item.eventDate) >= todayStart,
         );
-        if (upcomingOnly.length > 0) {
-          setEvents(upcomingOnly);
-        }
+        setEvents(upcomingOnly);
       })
       .catch(() => {
-        // Keep sample list if backend is not reachable yet
+        if (active) setEvents([]);
       })
       .finally(() => {
         if (active) setLoading(false);

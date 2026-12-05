@@ -13,61 +13,36 @@ const CATEGORIES = [
   "Youth & Education",
 ];
 
-const SAMPLE_EVENTS: EventItem[] = [
-  {
-    _id: "sample-1",
-    title: "Old Brahmaputra Riverside Cleanup",
-    category: "Community Cleanup",
-    description:
-      "Join local volunteers early in the morning to clear plastic waste and restore riverbanks.",
-    location: "Sherpur Sadar, Mymensingh",
-    eventDate: "2027-01-18",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1532996161904-c79ec27c32de?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    _id: "sample-2",
-    title: "Winter Blanket & Warmth Drive",
-    category: "Food & Relief",
-    description:
-      "Distributing blankets, warm clothes, and dry food parcels to low-income families.",
-    location: "Nalitabari, Sherpur",
-    eventDate: "2027-01-24",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    _id: "sample-3",
-    title: "Neighborhood Tree Sapling Drive",
-    category: "Tree Plantation",
-    description:
-      "Planting native shade and fruit saplings along school compounds and community lanes.",
-    location: "Jhenaigati, Sherpur",
-    eventDate: "2027-02-02",
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80",
-  },
-];
-
 export default function HomePage() {
-  const [events, setEvents] = useState<EventItem[]>(SAMPLE_EVENTS);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    apiFetch<{ events?: EventItem[] } | EventItem[]>("/api/events")
-      .then((res) => {
+
+    const loadEvents = async () => {
+      try {
+        const res = await apiFetch<{ events?: EventItem[] } | EventItem[]>(
+          "/api/events",
+        );
         if (!active) return;
         const list = Array.isArray(res) ? res : res.events || [];
-        if (list.length > 0) {
-          setEvents(list);
+        setEvents(list);
+      } catch {
+        if (active) {
+          setEvents([]);
         }
-      })
-      .catch(() => {
-        // Keep sample events until backend API responds
-      });
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadEvents();
 
     return () => {
       active = false;
@@ -177,57 +152,78 @@ export default function HomePage() {
           })}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleEvents.map((ev) => (
-            <article
-              key={ev._id}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between hover:shadow-md transition"
+        {loading ? (
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            Loading events...
+          </div>
+        ) : visibleEvents.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-10 text-center">
+            <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
+              No events found right now.
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Create a new community event to see it listed here.
+            </p>
+            <Link
+              href="/create-event"
+              className="inline-block mt-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-5 py-2.5 transition"
             >
-              <div>
-                <img
-                  src={
-                    ev.thumbnailUrl ||
-                    "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=900&q=80"
-                  }
-                  alt={ev.title}
-                  className="w-full h-44 object-cover"
-                />
-                <div className="p-5">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="rounded-full bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold px-3 py-0.5">
-                      {ev.category}
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {new Date(ev.eventDate).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
+              + Create Event
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {visibleEvents.map((ev) => (
+              <article
+                key={ev._id}
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between hover:shadow-md transition"
+              >
+                <div>
+                  <img
+                    src={
+                      ev.thumbnailUrl ||
+                      "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=900&q=80"
+                    }
+                    alt={ev.title}
+                    className="w-full h-44 object-cover"
+                  />
+                  <div className="p-5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="rounded-full bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold px-3 py-0.5">
+                        {ev.category}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {new Date(ev.eventDate).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white line-clamp-1">
+                      {ev.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      📍 {ev.location}
+                    </p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-2.5 line-clamp-2">
+                      {ev.description}
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white line-clamp-1">
-                    {ev.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    📍 {ev.location}
-                  </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-2.5 line-clamp-2">
-                    {ev.description}
-                  </p>
                 </div>
-              </div>
 
-              <div className="px-5 pb-5">
-                <Link
-                  href={`/events/${ev._id}`}
-                  className="block w-full text-center rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold py-2.5 transition"
-                >
-                  View Details
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+                <div className="px-5 pb-5">
+                  <Link
+                    href={`/events/${ev._id}`}
+                    className="block w-full text-center rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold py-2.5 transition"
+                  >
+                    View Details
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Newsletter Section */}
